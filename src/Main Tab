@@ -1,32 +1,173 @@
+import gifAnimation.*;
+
 Caveman myCaveman;
 ArrayList<Dinosaur> dinosaurs;
 ArrayList<PowerUp> powerups;
 PImage bg;
+Gif dinoGif;
+
+int lastDinosaurTime = 0;
+int lastPowerUpTime = 0;
+int score = 0;
+
 void setup() {
   size(800, 500);
+  bg = loadImage("mountainsbackground.jpeg");
+  bg.resize(width, height);
+
+
+  try {
+    dinoGif = new Gif(this, "dinosaurenemy.gif");
+    dinoGif.loop();
+  } catch (Exception e) {
+    dinoGif = null;
+  }
+
+  resetGame();
+}
+
+void resetGame() {
   myCaveman = new Caveman(width / 2, height - 100);
   dinosaurs = new ArrayList<Dinosaur>();
   powerups = new ArrayList<PowerUp>();
-  bg = loadImage("mountainsbackground.jpeg");
-  bg.resize(width, height);
+  score = 0;
+  lastDinosaurTime = millis();
+  lastPowerUpTime = millis();
 }
 
 void draw() {
-background(bg);
-myCaveman.move();
-myCaveman.display();
- }
+  if (millis() < 1000) {
+    background(bg);
+    textAlign(CENTER);
+    fill(255);
+    textSize(40);
+    text("LEVEL ONE", width / 2, height / 2);
+    lastDinosaurTime = millis();
+    lastPowerUpTime = millis();
+    return;
+  }
 
+  background(bg);
+
+
+  if (myCaveman.health <= 0) {
+    fill(0, 180);
+    rect(0, 0, width, height);
+    textAlign(CENTER);
+    fill(255, 60, 60);
+    textSize(50);
+    text("GAME OVER", width / 2, height / 2 - 20);
+    fill(255);
+    textSize(24);
+    text("Final Score: " + score + "  |  Press 'R' to Restart", width / 2, height / 2 + 30);
+    return;
+  }
+
+
+  myCaveman.move();
+  myCaveman.updateAttack();
+  myCaveman.display();
+
+
+  if (millis() - lastDinosaurTime > 3000 && dinosaurs.size() < 5) {
+    dinosaurs.add(new Dinosaur(width - 100, height - 220, dinoGif));
+    lastDinosaurTime = millis();
+  }
+
+
+  if (millis() - lastPowerUpTime > 5000) {
+    char type = (random(1) < 0.6) ? 'H' : 'S';
+    powerups.add(new PowerUp(random(60, width - 60), 50, type));
+    lastPowerUpTime = millis();
+  }
+
+ 
+  for (int i = dinosaurs.size() - 1; i >= 0; i--) {
+    Dinosaur d = dinosaurs.get(i);
+    d.move();
+    d.display();
+
+ 
+    if (myCaveman.isAttacking && !d.wasHitThisSwing) {
+      if (d.checkAttackHit(myCaveman.getAttackX(), myCaveman.getAttackY(), myCaveman.attackW, myCaveman.attackH)) {
+        d.takeDamage(50); 
+        d.wasHitThisSwing = true;
+      }
+    }
+    if (!myCaveman.isAttacking) {
+      d.wasHitThisSwing = false;
+    }
+
+
+    if (d.checkCollision(myCaveman)) {
+      myCaveman.takeDamage(20);
+    }
+
+
+    if (d.isDead) {
+      dinosaurs.remove(i);
+      score += 100;
+    }
+  }
+
+
+  for (int i = powerups.size() - 1; i >= 0; i--) {
+    PowerUp p = powerups.get(i);
+    p.move();
+    p.display();
+
+    // Check collision using Caveman's center coordinates
+    float cavemanCenterX = myCaveman.playerX + myCaveman.CavemanWidth / 2;
+    float cavemanCenterY = myCaveman.playerY + myCaveman.CavemanHeight / 2;
+    float cavemanRadius = myCaveman.CavemanWidth / 2;
+
+    if (p.checkCollision(cavemanCenterX, cavemanCenterY, cavemanRadius)) {
+      myCaveman.applyPowerUp(p.type);
+      powerups.remove(i);
+    }
+  }
+
+  // Draw HUD (Health Bar & Score)
+  drawHUD();
+}
+
+void drawHUD() {
+  // Health Bar
+  fill(50);
+  rect(20, 20, 200, 20);
+  fill(220, 40, 40);
+  float hpWidth = map(myCaveman.health, 0, myCaveman.maxHealth, 0, 200);
+  rect(20, 20, hpWidth, 20);
+  fill(255);
+  textAlign(LEFT);
+  textSize(14);
+  text("HP: " + myCaveman.health + "/" + myCaveman.maxHealth, 28, 35);
+
+  // Score & Controls Hint
+  textAlign(RIGHT);
+  textSize(20);
+  text("Score: " + score, width - 20, 38);
+  textSize(13);
+  text("Move: A/D or Arrows | Jump: W/Up | Attack: SPACE", width - 20, 60);
+}
 
 void keyPressed() {
   if (key == 'a' || key == 'A' || keyCode == LEFT) {
     myCaveman.moveLeft = true;
+    myCaveman.facingRight = false;
   }
   if (key == 'd' || key == 'D' || keyCode == RIGHT) {
     myCaveman.moveRight = true;
+    myCaveman.facingRight = true;
   }
   if (key == 'w' || key == 'W' || keyCode == UP) {
     myCaveman.jump();
+  }
+  if (key == ' ') {
+    myCaveman.attack();
+  }
+  if ((key == 'r' || key == 'R') && myCaveman.health <= 0) {
+    resetGame();
   }
 }
 
