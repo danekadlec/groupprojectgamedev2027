@@ -1,17 +1,136 @@
-// Caveman class
-float playerX = 100;
-float playerY;          
-float CavemanWidth = 50;  
-float CavemanHeight = 60; 
-float moveSpeed = 5;
+class Caveman {
+  float playerX;
+  float playerY;          
+  float CavemanWidth = 50;  
+  float CavemanHeight = 60; 
 
-float velocityY = 0;
-float gravity = 0.6;
-float jumpStrength = -12;
-boolean isGrounded = false;
-float groundY;          
+  float groundY;
+  float moveSpeed = 5;
+  float velocityY = 0;
+  float gravity = 0.6;
+  float jumpStrength = -16;
 
-boolean moveLeft = false;
-boolean moveRight = false;
+  boolean moveLeft = false;
+  boolean moveRight = false;
+  boolean isGrounded = false;
+  boolean facingRight = true;
 
-PImage playerImg;
+  // Health & Invincibility
+  int health = 100;
+  int maxHealth = 100;
+  int hurtTimer = 0;
+
+
+  boolean isAttacking = false;
+  int attackTimer = 0;
+  float attackW = 60;
+  float attackH = 50;
+
+
+  int speedBoostTimer = 0;
+
+  PImage playerImg;
+
+  Caveman(float startX, float startY) {
+    playerX = startX;
+    groundY = startY;
+    playerY = groundY - CavemanHeight;
+    playerImg = loadImage("caveman1.png");
+  }
+
+  void move() {
+    float currentSpeed = (speedBoostTimer > 0) ? moveSpeed * 1.6 : moveSpeed;
+    if (speedBoostTimer > 0) speedBoostTimer--;
+    if (hurtTimer > 0) hurtTimer--;
+
+    if (moveLeft) {
+      playerX -= currentSpeed;
+    }
+    if (moveRight) {
+      playerX += currentSpeed;
+    }
+
+    playerX = constrain(playerX, 0, width - CavemanWidth);
+    playerY += velocityY;
+
+    if (playerY < groundY - CavemanHeight) {
+      velocityY += gravity; 
+      isGrounded = false;
+    } else {
+      playerY = groundY - CavemanHeight; 
+      velocityY = 0;
+      isGrounded = true;
+    }
+  }
+
+  void attack() {
+    if (!isAttacking) {
+      isAttacking = true;
+      attackTimer = 12; 
+    }
+  }
+
+  void updateAttack() {
+    if (isAttacking) {
+      attackTimer--;
+      if (attackTimer <= 0) {
+        isAttacking = false;
+      }
+    }
+  }
+
+  float getAttackX() {
+    return facingRight ? (playerX + CavemanWidth) : (playerX - attackW);
+  }
+
+  float getAttackY() {
+    return playerY + 15;
+  }
+
+  void takeDamage(int dmg) {
+    if (hurtTimer <= 0) {
+      health = max(0, health - dmg);
+      hurtTimer = 45; 
+    }
+  }
+
+  void applyPowerUp(char type) {
+    if (type == 'H') {
+      health = min(maxHealth, health + 30); // Heal 30 HP
+    } else if (type == 'S') {
+      speedBoostTimer = 300;
+    }
+  }
+
+  void display() {
+  
+    if (hurtTimer > 0 && hurtTimer % 6 < 3) {
+      tint(255, 100, 100);
+    } else if (speedBoostTimer > 0) {
+      tint(150, 220, 255); 
+    } else {
+      noTint();
+    }
+
+    if (playerImg != null) {
+      image(playerImg, playerX, playerY, CavemanWidth, CavemanHeight);
+    } else {
+      fill(220, 20, 60); 
+      rect(playerX, playerY, CavemanWidth, CavemanHeight);
+    }
+    noTint();
+
+   
+    if (isAttacking) {
+      fill(255, 230, 100, 180);
+      noStroke();
+      rect(getAttackX(), getAttackY(), attackW, attackH, 8);
+    }
+  }
+
+  void jump() {
+    if (isGrounded) {
+      velocityY = jumpStrength;
+    }
+  }
+}
