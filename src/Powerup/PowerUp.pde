@@ -1,13 +1,10 @@
-// Joyce Xie
-
 class PowerUp {
-  // member variables
+
   float x, y;
   float speed;
   char type;
   boolean isHit;
 
-  // constructor
   PowerUp(float x, float y, char type) {
     this.x = x;
     this.y = y;
@@ -16,20 +13,36 @@ class PowerUp {
     this.isHit = false;
   }
 
-  // member methods
   void display() {
-    ellipse(x, y, 20, 20);
+    if (type == 'H') {
+      fill(50, 230, 80); 
+    } else {
+      fill(50, 200, 255); 
+    }
+    stroke(255);
+    strokeWeight(2);
+    ellipse(x, y, 26, 26);
+    noStroke();
+
+    fill(0);
+    textAlign(CENTER, CENTER);
+    textSize(14);
+    text(type == 'H' ? "+" : "S", x, y - 1);
   }
 
-void move() {
-  y += speed;
-
-  if (y > height - 10 || y < 10) {
-    speed *= -1;
+  void move() {
+    y += speed;
+    if (y > height - 13 || y < 13) {
+      speed *= -1;
+    }
   }
-}
 
   boolean checkCollision(float targetX, float targetY, float radius) {
+    float distance = dist(x, y, targetX, targetY);
+    if (distance < 13 + radius) {
+      isHit = true;
+      return true;
+    }
     return false;
   }
 }
